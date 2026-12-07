@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Classification expérimentale des émotions à partir de la fréquence cardiaque.">
+  <title>Émotions & fréquence cardiaque</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+  <main class="page">
+    <header class="hero">
+      <p class="eyebrow">Analyse expérimentale · Machine Learning</p>
+      <h1>Que suggère votre rythme cardiaque&nbsp;?</h1>
+      <p class="intro">Saisissez une fréquence cardiaque et choisissez l’un des modèles entraînés.</p>
+      <p class="source-link">
+        Modèles issus de
+        <a href="https://colab.research.google.com/drive/1vbWhGVGFEV02jNR8ZUdxvQ-8qpPhUlUt#scrollTo=qrASjo0qyzOP"
+           target="_blank" rel="noopener noreferrer">heart_rate_emotion_dataset.ipynb</a>
+        · Flask utilise les pipelines exportés, sans dépendre d’une session Colab active.
+      </p>
+    </header>
+
+    <aside class="notice" role="note">
+      <strong>Résultat indicatif, pas un diagnostic</strong>
+      <p>Une fréquence cardiaque seule ne permet pas de déterminer avec certitude une émotion. Ce modèle est expérimental et ne remplace jamais un avis médical.</p>
+    </aside>
+
+    {% for item in model_options %}
+      {% if not item.available %}
+      <div class="message warning" role="status">
+        {{ item.name }} indisponible — {{ item.error }} Ajoutez le fichier dans le dossier <code>models/</code>.
+      </div>
+      {% endif %}
+    {% endfor %}
+
+    <section class="layout">
+      <section class="card form-card" aria-labelledby="form-title">
+        <p class="eyebrow">Nouvelle prédiction</p>
+        <h2 id="form-title">Vos mesures</h2>
+        <form id="prediction-form">
+          <label for="heart-rate">Fréquence cardiaque <span>(battements/minute)</span></label>
+          <div class="input-wrap">
+            <input id="heart-rate" name="heart_rate" type="number" min="30" max="220" step="1"
+                   inputmode="numeric" placeholder="Ex. 78" required>
+            <span aria-hidden="true">bpm</span>
+          </div>
+
+          <label for="model">Modèle de classification</label>
+          <select id="model" name="model" required>
+            {% for item in model_options %}
+            <option value="{{ item.key }}" {% if not item.available %}disabled{% endif %}>
+              {{ item.name }}{% if not item.available %} — indisponible{% endif %}
+            </option>
+            {% endfor %}
+          </select>
+
+          <button id="submit-button" type="submit">Analyser la fréquence <span aria-hidden="true">→</span></button>
+          <p class="form-hint">Valeur acceptée : de 30 à 220 bpm.</p>
+        </form>
+        <p id="form-error" class="message error" role="alert" hidden></p>
+      </section>
+
+      <section id="result" class="card result-card" aria-labelledby="result-title" aria-live="polite" hidden>
+        <div class="result-heading">
+          <div>
+            <p class="eyebrow">Résultat du modèle</p>
+            <h2 id="result-title">Prédiction</h2>
+            <p id="result-meta" class="muted"></p>
+          </div>
+          <div id="gauge" class="gauge" role="img" aria-label="Probabilité de la classe prédite">
+            <div class="gauge-center">
+              <strong id="confidence">—</strong>
+              <span>confiance</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-section">
+          <h3>Probabilités par classe</h3>
+          <div id="probability-chart" class="probability-chart"></div>
+        </div>
+      </section>
+    </section>
+
+    <section class="card history-card" aria-labelledby="history-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Sur cet appareil</p>
+          <h2 id="history-title">Historique récent</h2>
+        </div>
+        <button id="clear-history" class="text-button" type="button" hidden>Effacer</button>
+      </div>
+      <p id="history-warning" class="message error" role="status" hidden></p>
+      <p id="empty-history" class="muted">Vos prédictions apparaîtront ici après la première analyse.</p>
+      <div class="table-wrap">
+        <table id="history-table" hidden>
+          <thead>
+            <tr><th>Date</th><th>Fréquence</th><th>Modèle</th><th>Prédiction</th><th>Confiance</th></tr>
+          </thead>
+          <tbody id="history-body"></tbody>
+        </table>
+      </div>
+      <p class="history-note">L’historique est conservé dans le stockage local de votre navigateur, pas sur le serveur.</p>
+    </section>
+
+    <footer>Application pédagogique basée uniquement sur la fréquence cardiaque.</footer>
+  </main>
+</body>
+</html>
